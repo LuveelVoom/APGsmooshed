@@ -1,5 +1,13 @@
 #pragma once
 
+#ifdef MAXPOP
+// Spaceinvaders (APGsmooshed; see CHANGES.md): set when powerlyse sees an
+// object grow past MAXPOP. powerlyse runs ~10^6 generations, so on an
+// explosion (e.g. after phase I was fooled by ships flying at constant
+// population) it would otherwise never finish. censusSoup then skips the soup.
+thread_local bool overMaxpop = false;
+#endif
+
 double regress(const std::vector<std::pair<double, double>>& pairlist) {
 
     double cumx = 0.0;
@@ -33,7 +41,11 @@ std::string powerlyse(const apg::pattern& ipat, int stepsize, int numsteps, int 
 
     for (int i = 0; i < numsteps; i++) {
         pat = pat[stepsize];
-        cumpop += pat.popcount((1 << 30) + 3);
+        uint64_t pop = pat.popcount((1 << 30) + 3);
+        #ifdef MAXPOP
+        if (pop > MAXPOP) { overMaxpop = true; return "PATHOLOGICAL"; }
+        #endif
+        cumpop += pop;
         pairlist.push_back(std::make_pair(std::log(i*stepsize+startgen), std::log(cumpop)));
         pairlist2.push_back(std::make_pair(std::log(i+1), std::log(cumpop)));
     }
@@ -189,6 +201,10 @@ std::string linearlyse(const apg::pattern& ipat, int maxperiod, int stepsize) {
  * Get the representation of a single object:
  */
 std::string classifyAperiodic(apg::pattern pat) {
+
+    #ifdef MAXPOP
+    if (overMaxpop) { return "PATHOLOGICAL"; } // soup is being skipped anyway
+    #endif
 
     uint64_t vm = apg::uli_valid_mantissa(apg::rule2int(pat.getrule()));
     int lss = __builtin_ctzll(vm - 1);

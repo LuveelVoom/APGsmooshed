@@ -236,6 +236,22 @@ Skipped soups are counted (`aperiodicSoups` in `includes/stabilise.h`, once per
 soup in `censusSoup`, reset per haul) and reported in the progress lines and the
 haul summary, instead of the fork's one message per skipped soup.
 
+Hang fix (local addition): phase I accepts a population that stays constant for
+15 checks, which ships flying at constant population can fake. When they
+collide afterwards, the explosion goes through `separate()` to
+`classifyAperiodic`, whose `powerlyse` runs 8000 x 128 generations of hashlife
+with no MAXPOP check, so on an explosive rule it never finishes and the haul
+stalls at the end of the batch. Example: b3s023/C4_4, maxpop 3000, maxgen 15000,
+soup `dbglong5393559`: 92 cells at every generation from 212 to about 340, then
+an explosion (checked with casim; upattern's populations agree). About 1 in 5M
+soups for that rule. Now, in spaceinvaders builds only, `powerlyse` stops when
+an object passes MAXPOP and the soup is counted as skipped (`overMaxpop` in
+`includes/detection.h`). Census change: soups whose aperiodic object grows past
+MAXPOP in `powerlyse` are skipped, where they used to get a `zz_`/PATHOLOGICAL
+entry (or hang). `linearlyse` (14400 generations, about 10 s on that soup) is
+unchanged, so `yl` entries stay as before. Non-spaceinvaders builds are
+unchanged and can still hang this way (upstream behaviour).
+
 Kept as in the fork, but worth knowing:
 - `--maxgen` is checked separately in the two stabilisation phases (phase I
   counts its own steps, phase II its own generations).

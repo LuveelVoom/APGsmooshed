@@ -160,6 +160,9 @@ public:
 
         cfier.gmax = 1048576;
 
+        #ifdef MAXPOP
+        if (overMaxpop) { return false; } // tally discarded; censusSoup skips the soup
+        #endif
 
         bool ignorePathologicals = false;
         int pathologicals = 0;
@@ -268,6 +271,9 @@ public:
         #endif
         #endif
 
+        #ifdef MAXPOP
+        overMaxpop = false;
+        #endif
         int duration = stabilise3(pat);
         #ifdef MAXPOP
         if (duration == 222222) { aperiodicSoups++; return; }
@@ -285,6 +291,9 @@ public:
             if (pat.nonempty()) {
 
                 failure = separate(pat, duration, attempt, cfier, seedroot, suffix);
+                #ifdef MAXPOP
+                if (overMaxpop) { overMaxpop = false; aperiodicSoups++; return; }
+                #endif
 
             #ifdef STANDARD_LIFE
             } else {
