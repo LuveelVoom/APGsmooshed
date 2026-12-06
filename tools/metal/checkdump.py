@@ -2,9 +2,9 @@
 """Check gpuA's CPU reference against casim: DUMP holds generation 0 and generation G
 of universe 0 (rows of 0/1, blank line between). Valid while the pattern stays
 away from the torus edge (G small)."""
-import sys
+import os, sys
 import numpy as np
-sys.path.insert(0, "/Users/leo/Desktop/Life tools/Vibecoded life tools/casim")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 import casim as C
 
 dump, rule, G = sys.argv[1], sys.argv[2], int(sys.argv[3])

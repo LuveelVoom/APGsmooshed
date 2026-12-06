@@ -6,8 +6,8 @@ usage: mktable.py RULE OUT        RULE = any casim rule string, or
        'randmap:SEED' (random non-isotropic MAP rule, B0 off)
 Prints the canonical rule name casim reports (MAP string for the synthetic ones).
 """
-import sys, base64, random
-sys.path.insert(0, "/Users/leo/Desktop/Life tools/Vibecoded life tools/casim")
+import os, sys, base64, random
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 import casim as C
 
 
