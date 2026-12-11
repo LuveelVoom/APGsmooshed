@@ -219,11 +219,40 @@ is upstream's message for a soup still unsettled after 120000 generations; it is
 common in rules with replicators, e.g. B36/S23 with D8_1.
 
 
+Gutter symmetries
+-----------------
+
+`D2_+1_gO1s0`, `D2_+1_gO1s1` and `D2_+1_gO1s2` come from upstream lifelib. A
+soup is the 16x16 C1 soup with the same ID, an empty row (the gutter) above
+it, and above that its top-to-bottom mirror image shifted 0, 1 or 2 cells to
+the right. A gutter cell has dead W and E neighbours and mirrored N and S
+rows, so only these births can fill it:
+
+| symmetry | transitions that can fill the gutter |
+|---|---|
+| `gO1s0` | B2c, B2i, B4c, B4i, B6i |
+| `gO1s1` | B1c, B2k, B2n, B3n, B3y, B4y, B4z, B5r, B6i |
+| `gO1s2` | B1c, B1e, B2a, B2i, B2k, B2n, B3c, B3q, B3r, B4c, B4n, B4y, B4z, B5e, B5r, B6i |
+
+`recompile.sh` prints which of these the rule has (for B0 rules without S8
+it also follows the strobing background). Until a gutter cell is born the
+two halves can't interact and stay mirror images; after that they interact,
+and an s1 or s2 soup stops being symmetric (s0 stays an ordinary D2_+1
+soup). If the rule has none of them, as b3s23 with s0, every soup evolves as
+two separate copies of its 16x16 half. Nothing is rejected: the soups are
+whatever the name defines, as for anyone else uploading under it. Not
+analysed: inflated (`iD2_+1_gO1s...`) soups, B0 rules with S8, and rules
+other than range-1 Life-like, isotropic and Generations.
+
+Catagolue's sample-soup links fall back to C1 soups for these names (checked
+2026-12-10 for all three), so they show only the lower half.
+
 Tests
 -----
 
     tests/kat.sh [threads]   # census of a fixed no-upload haul vs stored results; incremental hash test
     tests/unit.sh            # SIMD routines and rule kernel vs stored hashes; leaf memo vs uncached kernel
+    tests/gutter_check.py    # gutter transitions printed by recompile.sh vs known answers and casim simulation
 
 `kat.sh` has references for `b3s23`/C1, `b3678s34678`/C1, `b2-as12`/C1,
 `b2e3aeinr4ce5c6n7c8s1c2-i3-a4acen5cen6c78`/C1 and

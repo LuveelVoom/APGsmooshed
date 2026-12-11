@@ -536,3 +536,45 @@ as `C1`. So non-C1 suffixed hauls (also upstream-style `_spaceinvaders`) have
 broken sample links; no suffix avoids this. Alternatives not taken: restrict
 the suffixes to C1 in `mkparams.py`, or upload under the plain symmetry
 (mixes a slightly different census into the normal one).
+
+
+10. Gutter symmetries: rule check (`mkparams.py`)
+-------------------------------------------------
+
+Soup generation for `D2_+1_gO1s0/1/2` is upstream's, unchanged
+(`lifelib/soup/hashsoup.h` and `pythlib/samples.py` identical to lifelib master,
+checked 2026-12-10): the C1 soup on rows 0..15, empty row -1, and the soup
+mirrored top-to-bottom on rows -17..-2 shifted k = 0/1/2 cells right.
+Upstream has "To do: only allow rules without ..." comments there. Those lists
+are right, except that s0 can't see 6c (W and E are dead, so a 6 there is
+always 6i).
+
+`mkparams.py` now prints, for these symmetries, the transitions of the rule
+that can change a gutter cell (`gutter_report`, using lifelib's `str2tab` table,
+whose index is Golly MAP order up to a square symmetry, checked against casim).
+It covers Life-like, isotropic, Generations (births only) and B0 rules without
+S8 (strobing background, gutter must follow it). Inflated variants, B0 with S8
+(lifelib builds B0 rules through CAViewer, whose background convention wasn't
+checked) and other genera print "not analysed".
+
+Rejected: refusing rules that can fill the gutter, as the upstream comments
+suggest. b3s23 has B3n/B3y (s1) and B3c/B3q/B3r (s2), and Catagolue holds about
+10^12 b3s23 objects under `D2_+1_gO1s2`. A rule that keeps the gutter empty
+makes every soup two separate copies of its 16x16 half, so the restriction
+would keep only the least interesting case.
+
+Checked:
+- `tests/gutter_check.py`: known answers, plus casim simulation of gutter soups
+  in 6 fixed and 14 random isotropic rules (one B0 without S8), 3 densities.
+  Transitions seen in the generation the gutter first breaks are all in the
+  report. Every predicted B transition of a non-B0 rule is seen at
+  generation 0. While the gutter is intact, the halves stay mirror images.
+  Two mutations of `gutter_report` make it fail.
+- Soups dumped from `hashsoup.h` for seed k_testseed123 have the layout above;
+  `D2_+1` matches Catagolue's `/hashsoup`. Catagolue's `/hashsoup` gives the C1
+  soup for all three gutter names (README).
+- b3-qr4k5cek6cs23-a4er56aek / D2_+1_gO1s2 builds and runs. 100k soups, seed
+  gutterseed: census identical with `-p 0` and `-p 2` (234 objects).
+
+`mkparams.py` now calls `main()` only when run as a script, so the test can
+import it.

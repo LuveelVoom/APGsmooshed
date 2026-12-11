@@ -8,6 +8,75 @@ from lifelib.genera import rule_property, genus_list
 from lifelib.autocompile import set_rules, sanirule
 from lifelib.pythlib.samples import validate_symmetry
 
+def gutter_report(rulestring, symmetry):
+    """
+    Gutter symmetries D2_+1_gO1s<k> (lifelib/soup/hashsoup.h; y grows down):
+    a 16x16 C1 soup on rows 0..15, an empty row -1 (the gutter), and the soup
+    reflected top-to-bottom on rows -17..-2, shifted k cells right. A gutter
+    cell then has W and E dead, and its N-side row is its S-side row shifted
+    k cells right. Both halves evolve as mirror images of each other (shifted by
+    k) for as long as every gutter cell stays equal to the background.
+
+    Returns None if the symmetry has no gutter, else (checked, breaking): the
+    Hensel transitions that can change a gutter cell, sorted; checked is False
+    for rules or inflated symmetries this doesn't analyse.
+    """
+    m = re.match(r'^(i*)D2_\+1_gO1s([012])$', symmetry)
+    if m is None:
+        return None
+    if m.group(1):
+        return (False, [])
+
+    from lifelib.genera import obtain_genus
+    from lifelib.genera.isotropic import str2tab, squarelord
+    genus = obtain_genus(rulestring)
+    rule = rulestring
+    if genus in ('generations', 'isogeny'):
+        # Generations: only state-1 cells count and gutter cells start in
+        # state 0, so births alone decide; strip the 'g<n>' prefix.
+        rule = re.sub('^g[0-9]+', '', rulestring)
+    elif genus not in ('b3s23life', 'lifelike', 'isotropic', 'isotropic_other'):
+        return (False, [])
+    try:
+        table = str2tab(rule, hexagonal=False)
+    except Exception:
+        return (False, [])
+    if table[0] and table[511]:
+        # B0 with S8: Golly runs these on a live background, but lifelib
+        # builds B0 rules through CAViewer's emulation, not checked here.
+        return (False, [])
+
+    # str2tab indexes neighbourhoods in Golly MAP order: NW 256, N 128, NE 64,
+    # W 32, C 16, E 8, SW 4, S 2, SE 1 (checked against casim's Hensel table).
+    lord = squarelord()
+    def tname(idx):
+        n = bin(idx & ~16).count('1')
+        return str(n) + ('' if n in (0, 8) else lord[idx])
+
+    k = int(m.group(2))
+    xs = sorted(set([-1, 0, 1, -1 - k, -k, 1 - k]))
+    breaking = set()
+    # Background bit b (B0 rules without S8 strobe, starting dead): the
+    # gutter row must follow the background, i.e. table[gutter config] == table[all-b].
+    seen = set()
+    b = 0
+    while b not in seen:
+        seen.add(b)
+        bgnext = table[511 if b else 0]
+        for bits in range(1 << len(xs)):
+            # Gutter cell (0, -1). A[x]: cell (x, 0), just below the gutter
+            # (bits are relative to the background); cell (x, -2) just above
+            # it is the mirror image of A[x - k].
+            A = dict((x, ((bits >> i) & 1) ^ b) for (i, x) in enumerate(xs))
+            idx = (A[-1 - k] << 8) | (A[-k] << 7) | (A[1 - k] << 6) | \
+                  (b << 5) | (b << 4) | (b << 3) | \
+                  (A[-1] << 2) | (A[0] << 1) | A[1]
+            if table[idx] != bgnext:
+                breaking.add(('S' if b else 'B') + tname(idx))
+        b = bgnext
+    return (True, sorted(breaking))
+
+
 def main():
 
     if (len(sys.argv) < 3):
@@ -41,6 +110,18 @@ def main():
 
     validate_symmetry(rulestring, symmetry)
     print("Valid symmetry: \033[1;32m"+symmetry+"\033[0m")
+
+    gutter = gutter_report(rulestring, symmetry)
+    if gutter is not None:
+        checked, breaking = gutter
+        if not checked:
+            print("Gutter: not analysed for %s / %s (only uninflated soups in range-1 Life-like, isotropic and Generations rules, not B0 with S8)." % (rulestring, symmetry))
+        elif breaking:
+            print("Gutter: \033[1;33m%s can fill the gutter\033[0m (%s); after that the halves interact%s." % (
+                ', '.join(breaking), rulestring,
+                " and the soup is an ordinary D2_+1 soup" if symmetry.endswith('s0') else " and are no longer mirror images"))
+        else:
+            print("Gutter: \033[1;33mstays empty in %s\033[0m, so the two halves never interact: each soup evolves as two separate copies of its 16x16 half." % rulestring)
 
     # <sym>_smooshed_stabiliser (APGsmooshed; see CHANGES.md): set by recompile.sh.
     learned = os.environ.get('APG_LEARNED_PERIOD', '') == '1'
@@ -137,6 +218,6 @@ def main():
             g.write('#define MAXGEN %s\n' % max_gen)
 
 
-main()
-
-print("Success!")
+if __name__ == "__main__":
+    main()
+    print("Success!")
