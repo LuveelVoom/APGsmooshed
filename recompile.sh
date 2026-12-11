@@ -9,6 +9,44 @@ if [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = "1" ]; then
     exec arch -arm64 /bin/bash "$0" "$@"
 fi
 
+# Refuse arguments we don't recognise before touching the build, so a typo such
+# as "--max-pop 20000" or "--maxpop=20000" can't silently give a build without
+# the option. With --immediate, apgluxe's own options (passed through by
+# immediate.sh on apgluxe's automatic rebuild) are allowed too; keep that list
+# in step with the argv loop in includes/apgluxe.h.
+has_immediate=0
+for a in "$@"; do [ "$a" = "--immediate" ] && has_immediate=1; done
+argerr() {
+    printf "\033[31;1mrecompile.sh: %s\033[0m\n" "$1" >&2
+    echo "Options: --rule RULE --symmetry SYM --maxpop N --maxgen N --profile" >&2
+    echo "         --no-fast-separation --cuda --mingw --immediate [apgluxe options]" >&2
+    exit 2
+}
+args=("$@")
+i=0
+while [ $i -lt ${#args[@]} ]; do
+    a="${args[$i]}"
+    case "$a" in
+    --profile|--no-fast-separation|--mingw|--cuda|--immediate)
+        i=$((i + 1)) ;;
+    --rule|--symmetry|--maxpop|--maxgen)
+        v="${args[$((i + 1))]}"
+        if [ $((i + 1)) -ge ${#args[@]} ] || [ -z "$v" ] || [ "${v:0:1}" = "-" ]; then
+            argerr "$a needs a value"
+        fi
+        case "$a" in --maxpop|--maxgen)
+            [[ "$v" =~ ^[1-9][0-9]*$ ]] || argerr "$a needs a positive integer, not '$v'" ;;
+        esac
+        i=$((i + 2)) ;;
+    -k|-s|-n|-v|-i|-L|-u|-t|-p)
+        [ $has_immediate -eq 1 ] || argerr "unknown option '$a' (apgluxe options go after --immediate)"
+        [ $((i + 1)) -lt ${#args[@]} ] || argerr "$a needs a value"
+        i=$((i + 2)) ;;
+    *)
+        argerr "unknown argument '$a'" ;;
+    esac
+done
+
 chmod 755 *.sh
 
 # Ensures 'make' works properly:

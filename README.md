@@ -104,6 +104,9 @@ Building: `./recompile.sh [options]`
 | `--immediate ...` | start searching when the build finishes; the rest of the line goes to apgluxe, e.g. `--immediate -k KEY -n 5000000 -p 12` |
 | `--cuda`, `--mingw` | upstream GPU / Windows cross-compile options (untested here) |
 
+Any other argument, or an option without its value, stops the script before it
+changes anything.
+
 Environment variables:
 - `PROFILE_SOUPS=N` sets the `--profile` training haul size (default 20000
   soups); use 2000-5000 for slow or explosive rules.

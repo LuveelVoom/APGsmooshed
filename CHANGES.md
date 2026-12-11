@@ -627,3 +627,22 @@ Checked:
 
 Not checked: the other 10 new names in apgluxe itself (same code path, soups
 checked by the test), inflated variants, verification hauls.
+
+
+12. `recompile.sh` refuses unknown arguments
+--------------------------------------------
+
+`recompile.sh` picks its options out of the command line with `grep -o`, so a
+misspelled option (`--max-pop 20000`, `--maxpop=20000`, `--maxPop 20000`) was
+ignored without a word: such a build of a rule with explosive soups had no
+MAXPOP, and a haul could sit for hours censusing one huge soup. It now checks
+every argument first, before `make clean`, and stops with exit code 2 on an
+unknown argument, a missing value, or a `--maxpop`/`--maxgen` value that isn't
+a positive integer. apgluxe's options (`-k -s -n -v -i -L -u -t -p`, each with
+a value) are allowed only together with `--immediate`, as apgluxe's automatic
+rebuild passes them through `immediate.sh`; that list has to follow the argv
+loop in `includes/apgluxe.h`.
+
+Checked: the check block run alone on 15 command lines (valid builds, the
+auto-rebuild form with `--immediate` last, and each kind of error). Not
+checked: a full build through the new script.
