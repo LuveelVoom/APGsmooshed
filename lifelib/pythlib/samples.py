@@ -21,6 +21,11 @@ def get_symmetries(rulestring):
     else:
         validsyms += ["C2_4", "C2_2", "C2_1", "C4_4", "C4_1",
                         "D2_+2", "D2_+1", "D2_x", "D4_+4", "D4_+2", "D4_+1", "D4_x4", "D4_x1", "D8_4", "D8_1", "D2_+1_gO1s0", "D2_+1_gO1s1", "D2_+1_gO1s2"]
+        # More gutter symmetries (APGsmooshed; see CHANGES.md):
+        validsyms += ["D2_+1_gO1s3", "D2_+2_gO2s0", "D2_+2_gO2s1", "D2_+2_gO2s2",
+                      "D2_x_gD1s0", "D2_x_gD2s1", "D2_x_gD3s0",
+                      "D4_+1_gO1s0", "D4_+4_gO2s0", "D4_x1_gD1s0", "D4_x4_gD1s0",
+                      "D8_1_gOD1s0", "D8_4_gO2D1s0"]
 
     if (re.match('^b0?1?2?3?4?5?6?7?8?s0?1?2?3?4?5?6?7?8?$', rulestring)):
         validsyms += ["G1", "G2_1", "G2_2", "G2_4", "H2_+1", "H2_+2", "H4_+1", "H4_+2", "H4_+4"] # GPU symmetries

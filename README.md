@@ -222,37 +222,53 @@ common in rules with replicators, e.g. B36/S23 with D8_1.
 Gutter symmetries
 -----------------
 
-`D2_+1_gO1s0`, `D2_+1_gO1s1` and `D2_+1_gO1s2` come from upstream lifelib. A
-soup is the 16x16 C1 soup with the same ID, an empty row (the gutter) above
-it, and above that its top-to-bottom mirror image shifted 0, 1 or 2 cells to
-the right. A gutter cell has dead W and E neighbours and mirrored N and S
-rows, so only these births can fill it:
+Soups with empty rows, columns or diagonals (gutters) between mirrored
+copies. All are unofficial symmetries on Catagolue. Names are
+`<symmetry>_g<O|D|OD><width>s<skew>`: O for orthogonal gutters, D for
+diagonal, then the gutter width and how far the copy is shifted along the
+gutter (skew 0 is a true reflection, other skews a glide). y grows down; "C1
+soup" is the 16x16 C1 soup with the same ID.
 
-| symmetry | transitions that can fill the gutter |
-|---|---|
-| `gO1s0` | B2c, B2i, B4c, B4i, B6i |
-| `gO1s1` | B1c, B2k, B2n, B3n, B3y, B4y, B4z, B5r, B6i |
-| `gO1s2` | B1c, B1e, B2a, B2i, B2k, B2n, B3c, B3q, B3r, B4c, B4n, B4y, B4z, B5e, B5r, B6i |
+| symmetry | layout | transitions that can fill the gutter |
+|---|---|---|
+| `D2_+1_gO1s0` (upstream) | C1 soup on rows 0..15, row -1 empty, rows mirrored above | B2c, B2i, B4c, B4i, B6i |
+| `D2_+1_gO1s1` (upstream) | same, copy shifted 1 right | B1c, B2k, B2n, B3n, B3y, B4y, B4z, B5r, B6i |
+| `D2_+1_gO1s2` (upstream) | same, copy shifted 2 right | B1c, B1e, B2a, B2i, B2k, B2n, B3c, B3q, B3r, B4c, B4n, B4y, B4z, B5e, B5r, B6i |
+| `D2_+1_gO1s3` | same, copy shifted 3 right (rows unrelated, as for any skew >= 3) | B1c, B1e, B2a, B2c, B2i, B2k, B2n, B3c, B3i, B3n, B3q, B3r, B3y, B4c, B4i, B4n, B4t, B4y, B4z, B5e, B5r, B6i |
+| `D2_+2_gO2s0`, `s1`, `s2` | rows -2, -1 empty, copy shifted 0..2 | B1c, B1e, B2a, B2c, B3i |
+| `D2_x_gD1s0` | C1 soup cells with y < x, diagonal y = x empty, mirrored | B2e, B2n, B4e, B4w, B6n |
+| `D2_x_gD2s1` | diagonals y - x = 0, 1 empty; (x, y) copied to (y, x + 1) | B1c, B1e, B2a, B2k, B3k, B3q, B4q |
+| `D2_x_gD3s0` | diagonals y - x = 0..2 empty, mirrored | B1c, B1e, B2a, B2e, B2n, B3a |
+| `D4_+1_gO1s0` | C1 soup in a quadrant, middle row and column empty | as `D2_+1_gO1s0` |
+| `D4_+4_gO2s0` | two middle rows and columns empty | as `D2_+2_gO2s0` |
+| `D4_x1_gD1s0` | both diagonals through a cell empty, 256 cells per wedge | as `D2_x_gD1s0` |
+| `D4_x4_gD1s0` | both diagonals around a cell corner empty, 240 cells per wedge | as `D2_x_gD1s0` |
+| `D8_1_gOD1s0` | middle row, column and both diagonals empty, 120 cells per octant | B2c, B2e, B2i, B2n, B4c, B4e, B4i, B4w, B6i, B6n |
+| `D8_4_gO2D1s0` | two middle rows and columns and both diagonals empty | B1c, B1e, B2a, B2c, B2e, B2n, B3i, B4e, B4w, B6n |
 
-`recompile.sh` prints which of these the rule has (for B0 rules without S8
-it also follows the strobing background). Until a gutter cell is born the
-two halves can't interact and stay mirror images; after that they interact,
-and an s1 or s2 soup stops being symmetric (s0 stays an ordinary D2_+1
-soup). If the rule has none of them, as b3s23 with s0, every soup evolves as
-two separate copies of its 16x16 half. Nothing is rejected: the soups are
-whatever the name defines, as for anyone else uploading under it. Not
-analysed: inflated (`iD2_+1_gO1s...`) soups, B0 rules with S8, and rules
-other than range-1 Life-like, isotropic and Generations.
+The last column is every transition a gutter cell can see; `recompile.sh`
+prints which of them the rule has (for B0 rules without S8 it also follows
+the strobing background). Until one of them happens, every gutter cell stays
+dead and the copies stay mirror images. With skew 0 the soup is a true
+reflection and stays symmetric anyway; with a skew the copies diverge once
+the gutter fills. An empty gutter at least 1 wide (orthogonal) or 2 wide
+(diagonal) keeps the parts from touching, so if the rule has none of the
+transitions (b3s23 with `gO1s0`, for example) each part evolves on its own
+and the search only finds the C1-like objects of each part. A width-1
+diagonal gutter doesn't separate: cells touch corners across it.
 
-Catagolue's sample-soup links fall back to C1 soups for these names (checked
-2026-12-10 for all three), so they show only the lower half.
+Nothing is rejected: the soups are whatever the name defines. Not analysed:
+inflated (`i...`) soups, B0 rules with S8, and rules other than range-1
+Life-like, isotropic and Generations. Catagolue's sample-soup links fall back
+to C1 soups for all gutter names (checked 2026-12-10 for the upstream three),
+so they show only part of the soup.
 
 Tests
 -----
 
     tests/kat.sh [threads]   # census of a fixed no-upload haul vs stored results; incremental hash test
     tests/unit.sh            # SIMD routines and rule kernel vs stored hashes; leaf memo vs uncached kernel
-    tests/gutter_check.py    # gutter transitions printed by recompile.sh vs known answers and casim simulation
+    tests/gutter_check.py    # gutter soups and the transitions recompile.sh prints, vs known answers and casim
 
 `kat.sh` has references for `b3s23`/C1, `b3678s34678`/C1, `b2-as12`/C1,
 `b2e3aeinr4ce5c6n7c8s1c2-i3-a4acen5cen6c78`/C1 and

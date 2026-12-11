@@ -578,3 +578,52 @@ Checked:
 
 `mkparams.py` now calls `main()` only when run as a script, so the test can
 import it.
+
+
+11. More gutter symmetries (`hashsoup.h`, `samples.py`, `mkparams.py`)
+---------------------------------------------------------------------
+
+13 new unofficial symmetries, all built from the C1 soup of the same ID
+(layouts and transition lists in the README): `D2_+1_gO1s3`,
+`D2_+2_gO2s0/1/2`, `D2_x_gD1s0`, `D2_x_gD2s1`, `D2_x_gD3s0`, `D4_+1_gO1s0`,
+`D4_+4_gO2s0`, `D4_x1_gD1s0`, `D4_x4_gD1s0`, `D8_1_gOD1s0`, `D8_4_gO2D1s0`.
+They are a block in `hashsoup_inner` after upstream's gutter names, matched by
+exact name, so every other symmetry takes the old path.
+
+Why this set:
+- Skews 0..2 of width 1 already exist upstream. From skew 3 on, a gutter
+  cell's two rows share no cells, so all larger skews have the same
+  transition list as s3.
+- From width 2 on, an orthogonal gutter cell sees one live row, so wider
+  gutters have the same list as width 2.
+- A diagonal reflection axis always runs through cell centres, so even-width
+  diagonal gutters exist only as glides. A width-1 diagonal glide would let
+  the copies touch corners and diverge at once, so the narrowest diagonal
+  glide is width 2 (`gD2s1`).
+- Skews aren't combined with crossed gutters, because a shift along one axis
+  breaks the other.
+
+`gutter_report` now works from a layout description (`gutter_layout`: a
+gutter-cell predicate and a cell -> copied-cell map, written independently of
+the C++). It enumerates every neighbourhood a gutter cell within 12 cells of
+the centre can have.
+
+Checked:
+- `tests/gutter_check.py` now builds `tests/gutter_dump.cpp` and simulates the
+  real soups (40 per symmetry) of all 16 gutter symmetries in 12 rules in casim.
+  Results:
+  - generation 0 matches the layout;
+  - the relation holds while the gutter is intact;
+  - transitions at the first break are all on the reported list;
+  - every reported B transition happens at generation 0 (non-B0 rules).
+
+  The known answers come from a separate hand enumeration. Six mutations (three
+  in the C++, three in the Python) each make it fail.
+- Soups of 27 existing names (official, upstream gutter, inflated, hexagonal,
+  Mateon1, an unknown name) for 20 seeds are byte-identical to before.
+- b3-qr4k5cek6cs23-a4er56aek with `D2_x_gD2s1`, `D4_x4_gD1s0` and
+  `D8_4_gO2D1s0`: builds and runs; 20k soups give the same census with `-p 0`
+  and `-p 2`.
+
+Not checked: the other 10 new names in apgluxe itself (same code path, soups
+checked by the test), inflated variants, verification hauls.

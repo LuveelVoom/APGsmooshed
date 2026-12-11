@@ -8,24 +8,100 @@ from lifelib.genera import rule_property, genus_list
 from lifelib.autocompile import set_rules, sanirule
 from lifelib.pythlib.samples import validate_symmetry
 
+def gutter_layout(symmetry):
+    """
+    Layout of a gutter symmetry's soups (lifelib/soup/hashsoup.h; y grows
+    down), written independently of the C++: (is_gutter, rep). is_gutter(x, y)
+    says whether a cell is a gutter cell; rep(x, y) gives the cell whose state
+    (x, y) copies, for as long as the gutter stays empty: (x, y) itself on the
+    soup's own side. For true symmetries rep is the orbit minimum. None if the
+    symmetry isn't a gutter symmetry.
+    """
+    def orth(w, k):
+        # C1 soup on rows >= 0, rows -w..-1 empty, row y mirrored to -1-w-y and
+        # shifted k right.
+        def g(x, y): return -w <= y <= -1
+        def r(x, y): return (x, y) if y >= 0 else (x - k, -1 - w - y)
+        return (g, r)
+
+    def diag(w, k):
+        # Source side y - x < 0, diagonals 0 <= y - x < w empty, (u, v) mirrored
+        # to (v - a, u + b), a + b = w - 1, b - a = k.
+        a, b = (w - 1 - k) // 2, (w - 1 + k) // 2
+        def g(x, y): return 0 <= y - x < w
+        def r(x, y): return (x, y) if y - x < 0 else (y - b, x + a)
+        return (g, r)
+
+    def group(g, maps):
+        def r(x, y): return min(f(x, y) for f in maps)
+        return (g, r)
+
+    def d4plus(w):
+        m = lambda t: -1 - w - t
+        return group(lambda x, y: -w <= x <= -1 or -w <= y <= -1,
+                     [lambda x, y: (x, y), lambda x, y: (m(x), y),
+                      lambda x, y: (x, m(y)), lambda x, y: (m(x), m(y))])
+
+    def d8(o):
+        # o = 0: centre (0, 0); o = 1: centre (-1/2, -1/2).
+        n = lambda t: -o - t
+        maps = []
+        for sw in (False, True):
+            for fx in (False, True):
+                for fy in (False, True):
+                    def f(x, y, sw=sw, fx=fx, fy=fy):
+                        if sw: x, y = y, x
+                        return (n(x) if fx else x, n(y) if fy else y)
+                    maps.append(f)
+        orthg = (lambda t: t == 0) if o == 0 else (lambda t: t in (-1, 0))
+        return group(lambda x, y: orthg(x) or orthg(y) or x == y or x + y == -o, maps)
+
+    m = re.match(r'^D2_\+[12]_gO([12])s([0-3])$', symmetry)
+    if m:
+        w, k = int(m.group(1)), int(m.group(2))
+        if (w, symmetry[4]) in ((1, '1'), (2, '2')) and (w == 1 or k <= 2):
+            return orth(w, k)
+        return None
+    table = {
+        'D2_x_gD1s0': lambda: diag(1, 0),
+        'D2_x_gD2s1': lambda: diag(2, 1),
+        'D2_x_gD3s0': lambda: diag(3, 0),
+        'D4_+1_gO1s0': lambda: d4plus(1),
+        'D4_+4_gO2s0': lambda: d4plus(2),
+        'D4_x1_gD1s0': lambda: group(lambda x, y: abs(x) == abs(y),
+            [lambda x, y: (x, y), lambda x, y: (y, x), lambda x, y: (-y, -x), lambda x, y: (-x, -y)]),
+        'D4_x4_gD1s0': lambda: group(lambda x, y: x == y or x + y == -1,
+            [lambda x, y: (x, y), lambda x, y: (y, x), lambda x, y: (-1 - y, -1 - x), lambda x, y: (-1 - x, -1 - y)]),
+        'D8_1_gOD1s0': lambda: d8(0),
+        'D8_4_gO2D1s0': lambda: d8(1),
+    }
+    return table[symmetry]() if symmetry in table else None
+
+
+def gutter_separates(symmetry):
+    """Whether an empty gutter keeps the parts out of each other's
+    neighbourhoods (a width-1 diagonal gutter doesn't: cells touch corners)."""
+    return 'D1s' not in symmetry
+
+
 def gutter_report(rulestring, symmetry):
     """
-    Gutter symmetries D2_+1_gO1s<k> (lifelib/soup/hashsoup.h; y grows down):
-    a 16x16 C1 soup on rows 0..15, an empty row -1 (the gutter), and the soup
-    reflected top-to-bottom on rows -17..-2, shifted k cells right. A gutter
-    cell then has W and E dead, and its N-side row is its S-side row shifted
-    k cells right. Both halves evolve as mirror images of each other (shifted by
-    k) for as long as every gutter cell stays equal to the background.
-
     Returns None if the symmetry has no gutter, else (checked, breaking): the
-    Hensel transitions that can change a gutter cell, sorted; checked is False
-    for rules or inflated symmetries this doesn't analyse.
+    Hensel transitions that can change a gutter cell while every gutter cell
+    still equals the background, sorted. A gutter cell's neighbourhood is
+    constrained by the layout (gutter cells dead, mirrored cells equal); every
+    such neighbourhood within 12 cells of the centre is tried, which covers
+    the centre of crossed gutters and, by translation along each gutter, every
+    other position. checked is False for rules or inflated symmetries this
+    doesn't analyse.
     """
-    m = re.match(r'^(i*)D2_\+1_gO1s([012])$', symmetry)
-    if m is None:
+    stripped = symmetry.lstrip('i')
+    layout = gutter_layout(stripped)
+    if layout is None:
         return None
-    if m.group(1):
+    if stripped != symmetry:
         return (False, [])
+    is_gutter, rep = layout
 
     from lifelib.genera import obtain_genus
     from lifelib.genera.isotropic import str2tab, squarelord
@@ -53,26 +129,40 @@ def gutter_report(rulestring, symmetry):
         n = bin(idx & ~16).count('1')
         return str(n) + ('' if n in (0, 8) else lord[idx])
 
-    k = int(m.group(2))
-    xs = sorted(set([-1, 0, 1, -1 - k, -k, 1 - k]))
+    # Distinct neighbourhood shapes: tuple over the 9 cells of None (gutter)
+    # or a variable number.
+    shapes = set()
+    R = 12
+    for y in range(-R, R + 1):
+        for x in range(-R, R + 1):
+            if not is_gutter(x, y):
+                continue
+            ids, shape = {}, []
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    c = (x + dx, y + dy)
+                    if is_gutter(*c):
+                        shape.append(None)
+                    else:
+                        shape.append(ids.setdefault(rep(*c), len(ids)))
+            shapes.add(tuple(shape))
+
     breaking = set()
     # Background bit b (B0 rules without S8 strobe, starting dead): the
-    # gutter row must follow the background, i.e. table[gutter config] == table[all-b].
+    # gutter must follow the background, i.e. table[gutter config] == table[all-b].
     seen = set()
     b = 0
     while b not in seen:
         seen.add(b)
         bgnext = table[511 if b else 0]
-        for bits in range(1 << len(xs)):
-            # Gutter cell (0, -1). A[x]: cell (x, 0), just below the gutter
-            # (bits are relative to the background); cell (x, -2) just above
-            # it is the mirror image of A[x - k].
-            A = dict((x, ((bits >> i) & 1) ^ b) for (i, x) in enumerate(xs))
-            idx = (A[-1 - k] << 8) | (A[-k] << 7) | (A[1 - k] << 6) | \
-                  (b << 5) | (b << 4) | (b << 3) | \
-                  (A[-1] << 2) | (A[0] << 1) | A[1]
-            if table[idx] != bgnext:
-                breaking.add(('S' if b else 'B') + tname(idx))
+        for shape in shapes:
+            nv = max([v for v in shape if v is not None] + [-1]) + 1
+            for bits in range(1 << nv):
+                idx = 0
+                for v in shape:
+                    idx = (idx << 1) | (b if v is None else (((bits >> v) & 1) ^ b))
+                if table[idx] != bgnext:
+                    breaking.add(('S' if b else 'B') + tname(idx))
         b = bgnext
     return (True, sorted(breaking))
 
@@ -117,11 +207,12 @@ def main():
         if not checked:
             print("Gutter: not analysed for %s / %s (only uninflated soups in range-1 Life-like, isotropic and Generations rules, not B0 with S8)." % (rulestring, symmetry))
         elif breaking:
-            print("Gutter: \033[1;33m%s can fill the gutter\033[0m (%s); after that the halves interact%s." % (
+            print("Gutter: \033[1;33m%s can fill the gutter\033[0m (%s)%s." % (
                 ', '.join(breaking), rulestring,
-                " and the soup is an ordinary D2_+1 soup" if symmetry.endswith('s0') else " and are no longer mirror images"))
+                "; the soup stays symmetric, without an empty gutter" if symmetry.endswith('s0') else "; after that the halves are no longer mirror images"))
         else:
-            print("Gutter: \033[1;33mstays empty in %s\033[0m, so the two halves never interact: each soup evolves as two separate copies of its 16x16 half." % rulestring)
+            print("Gutter: \033[1;33mstays empty in %s\033[0m%s." % (rulestring,
+                ", so the parts never interact: each evolves on its own" if gutter_separates(symmetry) else ""))
 
     # <sym>_smooshed_stabiliser (APGsmooshed; see CHANGES.md): set by recompile.sh.
     learned = os.environ.get('APG_LEARNED_PERIOD', '') == '1'

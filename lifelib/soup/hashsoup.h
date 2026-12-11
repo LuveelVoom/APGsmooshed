@@ -349,6 +349,101 @@ repeat:
             // To do: only allow rules without B0,1,2(a,i,k,n),3(c,q,r),4(c,n,y,z),5(e,r),6i as these transitions break double-skewgutter symmetry
         if (symmetry == "D2_+1_gO1s2") { bw += shift_bitworld(vbw, 2, -17); return bw; }
 
+        {
+            // More gutter symmetries (APGsmooshed; see CHANGES.md and README).
+            // bw holds the C1 soup on [0,16)^2; A[n] is its cell (n % 16, n / 16).
+            // y grows downwards. Nothing is placed on the gutter cells.
+            bool gutter = true;
+            int kind = 0, w = 0, k = 0;
+            if      (symmetry == "D2_+1_gO1s3")  { kind = 1; w = 1; k = 3; }
+            else if (symmetry == "D2_+2_gO2s0")  { kind = 1; w = 2; k = 0; }
+            else if (symmetry == "D2_+2_gO2s1")  { kind = 1; w = 2; k = 1; }
+            else if (symmetry == "D2_+2_gO2s2")  { kind = 1; w = 2; k = 2; }
+            else if (symmetry == "D2_x_gD1s0")   { kind = 2; w = 1; k = 0; }
+            else if (symmetry == "D2_x_gD2s1")   { kind = 2; w = 2; k = 1; }
+            else if (symmetry == "D2_x_gD3s0")   { kind = 2; w = 3; k = 0; }
+            else if (symmetry == "D4_+1_gO1s0")  { kind = 3; w = 1; }
+            else if (symmetry == "D4_+4_gO2s0")  { kind = 3; w = 2; }
+            else if (symmetry == "D4_x1_gD1s0")  { kind = 4; }
+            else if (symmetry == "D4_x4_gD1s0")  { kind = 5; }
+            else if (symmetry == "D8_1_gOD1s0")  { kind = 6; }
+            else if (symmetry == "D8_4_gO2D1s0") { kind = 7; }
+            else { gutter = false; }
+
+            if (gutter) {
+                bool A[256];
+                for (int n = 0; n < 256; n++) { A[n] = bw.getcell(n & 15, n >> 4); }
+                bitworld g;
+                auto put = [&](int64_t x, int64_t y, bool v) { if (v) { g.setcell(x, y, true); } };
+                int n = 0;
+                if (kind == 1) {
+                    // Rows 0..15 as C1; rows -w..-1 empty; row y mirrored to
+                    // row -1-w-y and shifted k cells right.
+                    for (int y = 0; y < 16; y++) {
+                        for (int x = 0; x < 16; x++) {
+                            bool v = A[x + 16 * y];
+                            put(x, y, v); put(x + k, -1 - w - y, v);
+                        }
+                    }
+                } else if (kind == 2) {
+                    // Cells of the C1 soup with y < x; diagonals 0 <= y - x < w
+                    // empty; (x, y) mirrored to (y - a, x + b), a + b = w - 1,
+                    // b - a = k (a reflection when k = 0, else a glide).
+                    int a = (w - 1 - k) / 2, b = (w - 1 + k) / 2;
+                    for (int y = 0; y < 16; y++) {
+                        for (int x = y + 1; x < 16; x++) {
+                            bool v = A[x + 16 * y];
+                            put(x, y, v); put(y - a, x + b, v);
+                        }
+                    }
+                } else if (kind == 3) {
+                    // C1 soup in one quadrant; rows and columns -w..-1 empty.
+                    for (int y = 0; y < 16; y++) {
+                        for (int x = 0; x < 16; x++) {
+                            bool v = A[x + 16 * y];
+                            int64_t mx = -1 - w - x, my = -1 - w - y;
+                            put(x, y, v); put(mx, y, v); put(x, my, v); put(mx, my, v);
+                        }
+                    }
+                } else if (kind == 4) {
+                    // Wedge |y| < x, x = 1..16 (256 cells, filled from A in
+                    // order); diagonals |x| = |y| empty.
+                    for (int x = 1; x <= 16; x++) {
+                        for (int y = 1 - x; y <= x - 1; y++) {
+                            bool v = A[n++];
+                            put(x, y, v); put(y, x, v); put(-y, -x, v); put(-x, -y, v);
+                        }
+                    }
+                } else if (kind == 5) {
+                    // Centre (-1/2, -1/2): wedge -x <= y < x, x = 0..15 (240
+                    // cells); diagonals y = x and x + y = -1 empty.
+                    for (int x = 0; x < 16; x++) {
+                        for (int y = -x; y < x; y++) {
+                            bool v = A[n++];
+                            put(x, y, v); put(y, x, v); put(-1 - y, -1 - x, v); put(-1 - x, -1 - y, v);
+                        }
+                    }
+                } else {
+                    // 0 < y < x, x = 2..16 (120 cells) and its 8 images:
+                    // D8_1_gOD1s0 about (0, 0), axes and diagonals empty;
+                    // D8_4_gO2D1s0 about (-1/2, -1/2), rows and columns -1, 0
+                    // and diagonals y = x, x + y = -1 empty.
+                    int o = (kind == 6) ? 0 : 1;
+                    for (int x = 2; x <= 16; x++) {
+                        for (int y = 1; y < x; y++) {
+                            bool v = A[n++];
+                            int64_t X = x, Y = y;
+                            put(X, Y, v);         put(Y, X, v);
+                            put(-o - X, Y, v);    put(-o - Y, X, v);
+                            put(X, -o - Y, v);    put(Y, -o - X, v);
+                            put(-o - X, -o - Y, v); put(-o - Y, -o - X, v);
+                        }
+                    }
+                }
+                return g;
+            }
+        }
+
         bitworld hbw;
         hbw.world[std::pair<int32_t, int32_t>(0, 0)] = uint64_hreflect(a);
         hbw.world[std::pair<int32_t, int32_t>(1, 0)] = uint64_hreflect(b);
